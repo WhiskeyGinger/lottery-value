@@ -13,3 +13,11 @@ A 🚨 alert is added in the rare case a ticket is worth more than it costs.
 - Information and entertainment only. It does not buy tickets or pick numbers.
 
 Actions → Lottery value meter → Run workflow: `run` (post today's drawings), `sample` (labelled example), `probe` (check the data feeds).
+
+## Picture cards
+Each drawing also gets an Odds & Ends picture card: the jackpot, the cash option after taxes, what a ticket is really
+worth vs its price, the jackpot odds and how much of the pot a winner would keep, plus the cash option at which a ticket
+would be worth its price. Powerball uses red tones and Mega Millions blue and gold. There are no lottery logos.
+`cardkit.py` (shared with the other Odds & Ends scanners, keep the copies identical) renders the card with headless
+Chrome, which is preinstalled on GitHub's runners. If a card can't be made or Discord refuses the upload, the normal
+text message is sent. Turn the cards off with the repo variable `DISCORD_PICK_IMAGES=off`.
