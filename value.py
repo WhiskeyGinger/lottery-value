@@ -154,6 +154,28 @@ def embed(r, when, state_label):
     return {'title':head,'description':'\n'.join(lines),'color':15548997 if good else 15105570,
             'footer':{'text':'Odds 1 in %s · taxes: 37%% federal%s · ticket sales estimated · not betting advice'%('{:,}'.format(round(r['jackpot_odds'])),state_label)}}
 
+# --- picture cards (cardkit.py; DISCORD_PICK_IMAGES=on) -----------------------------------------------------------
+CARD_H=620                 # two boxes plus the footer need a taller card than cardkit's default
+CARD_BG={'powerball':'linear-gradient(112deg,#7a0e14 0%,#4a0a0e 46%,#2a0608 54%,#120304 100%)',
+         'megamillions':'linear-gradient(112deg,#0b3a7a 0%,#06204a 46%,#4a3c06 54%,#1a1404 100%)'}
+
+def card_html(r, when, state_tax=0.0):
+    """Picture card for one drawing. Same numbers as embed(); no lottery logos, just a color per game."""
+    import cardkit as K
+    g=GAMES[r['game']]; worth=r['value']; price=r['price']; good=worth>price; e=K.esc
+    diff=('+$%.2f'%(worth-price)) if good else ('−$%.2f'%(price-worth))
+    pill=central(when).replace(', ',' · ') if when else ''
+    be=break_even_cash(r['game'],state_tax)
+    body=('<div class="ghost">%s</div>'%e(big(r['jackpot']))+
+          '<div class="row"><div class="badge m">%s</div><div class="kind">%s jackpot</div></div>'%(e(big(r['jackpot'])),e(g['name']))+
+          '<div class="sub">Cash option %s → %s after taxes</div>'%(e(big(r['cash'])),e(big(r['after_tax_cash'])))+
+          '<div class="box"><div><div class="big">TICKET WORTH $%.2f</div><div class="src m">ON AVERAGE · PRICE $%g</div></div>'%(worth,price)+
+          '<div><div class="num %s m">%s</div><div class="note m">%s</div></div></div>'%('grn' if good else 'red',e(diff),
+              'per ticket, on paper' if good else 'back %d%% per ticket'%round(100*worth/price))+
+          '<div class="box"><div><div class="big">JACKPOT ODDS</div><div class="src m">1 IN %s</div></div>'%'{:,}'.format(round(r['jackpot_odds']))+
+          '<div><div class="num gold m">~%d%%</div><div class="note m">of the pot you\'d keep</div></div></div>'%round(100*r['share']))
+    return K.page(body,'LOTTERY',pill,CARD_BG.get(r['game']),height=CARD_H,foot_left='Worth its price at a %s cash option'%big(be),foot_right='Not betting advice')
+
 HOW_TO_READ=('**How to read this**\n'
              '• "Really worth $X" = what you\'d win back **on average** per ticket if you could buy this ticket millions of times.\n'
              '• Less than the price = a losing bet on average (normal). More than the price = 🚨 a rare good deal *on paper*.\n'
@@ -165,6 +187,9 @@ def message(results):
     es=[embed(r,w,STATE_LABEL) for r,w in results]
     es.append({'description':HOW_TO_READ,'color':9807270})
     m={'username':'Lottery Value Meter','allowed_mentions':{'parse':[]},'embeds':es}
+    import cardkit
+    if cardkit.enabled():                               # picture card per drawing, rendered when the message is sent
+        m['_cards']=[(i,card_html(r,w,STATE_TAX),'%s.png'%r['game']) for i,(r,w) in enumerate(results)]
     if any_good: m['content']=('🚨 **Rare: a lottery ticket is worth more than it costs today.** '
                                'Best day to play *for fun* — you\'ll still almost certainly lose, so only spend what you\'re OK losing.')
     return m
@@ -190,6 +215,15 @@ def with_ping(payload):
     return payload
 
 def deliver(hook, payload, opener=urllib.request.urlopen, sleep=time.sleep, attempts=3):
+    """Post the message. With picture cards ('_cards'), the PNGs are attached; if a card can't be made or Discord refuses
+    the upload, the same message goes out as text (role ping kept)."""
+    cards=payload.get('_cards') or []; payload={k:v for k,v in payload.items() if k!='_cards'}
+    if cards:
+        import cardkit
+        pic,files=with_ping(payload),[]
+        for i,page,name in cards:
+            pic,f=cardkit.with_card(pic,i,page,name,CARD_H); files+=f
+        if files and cardkit.post_files(hook,pic,files,opener=opener,sleep=sleep,attempts=attempts,ua=UA['User-Agent']): return True
     payload=with_ping(payload)
     url=hook+('&' if '?' in hook else '?')+'wait=true'
     for a in range(attempts):
@@ -230,6 +264,7 @@ def sample(now):
     for e in m['embeds']:
         if 'title' in e: e['title']='🧪 SAMPLE — '+e['title']
     m['content']='🧪 **Sample with made-up jackpots** — this is what real posts look like.'
+    if m.get('_cards'): m['_cards']=[(i,p.replace('Not betting advice','SAMPLE · made-up jackpots'),n) for i,p,n in m['_cards']]
     return m
 
 def main():

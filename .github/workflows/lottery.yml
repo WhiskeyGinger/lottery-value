@@ -47,6 +47,7 @@ jobs:
           STATE_TAX: ${{ vars.STATE_TAX }}
           STATE_NAME: ${{ vars.STATE_NAME }}
           MIN_JACKPOT: ${{ vars.MIN_JACKPOT }}
+          DISCORD_PICK_IMAGES: ${{ vars.DISCORD_PICK_IMAGES || 'on' }}   # picture card per drawing (off: text only)
           MODE: ${{ inputs.mode || 'run' }}
         run: python value.py
       - name: Save posted drawings
