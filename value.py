@@ -19,6 +19,12 @@ FEDERAL_TAX=0.37
 TAX_THRESHOLD=5000
 UA={'User-Agent':'lottery-value-meter/1.0 (Discord bot; github.com/WhiskeyGinger/lottery-value)','Accept':'application/json, text/html'}
 
+
+def _who(name=None):
+    """House-style webhook identity (Odds & Ends cast avatar + name)."""
+    import cardkit
+    return cardkit.identity('jackpot', name)
+
 def tier_odds(white_n, ball_n, whites, ball):
     pw=comb(5,whites)*comb(white_n-5,5-whites)/comb(white_n,5)
     return pw*((1/ball_n) if ball else (ball_n-1)/ball_n)
@@ -186,7 +192,7 @@ def message(results):
     any_good=any(r['value']>r['price'] for r,_ in results)
     es=[embed(r,w,STATE_LABEL) for r,w in results]
     es.append({'description':HOW_TO_READ,'color':9807270})
-    m={'username':'Lottery Value Meter','allowed_mentions':{'parse':[]},'embeds':es}
+    m={**_who(),'allowed_mentions':{'parse':[]},'embeds':es}
     import cardkit
     if cardkit.enabled():                               # picture card per drawing, rendered when the message is sent
         m['_cards']=[(i,card_html(r,w,STATE_TAX),'%s.png'%r['game']) for i,(r,w) in enumerate(results)]
