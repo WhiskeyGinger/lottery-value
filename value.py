@@ -259,8 +259,10 @@ def run(hook, now=None, fetchers=None, send=deliver, state_path=STATE_PATH, stat
         k='%s|%s'%(game,when.date().isoformat())
         if k in posted: continue
         due.append((k,ticket_value(game,jackpot,cash,state_tax),when))
-    if due and send(hook,message([(r,w) for _,r,w in due])):
-        for k,_,_ in due: posted[k]=now.isoformat(); rep['posted'].append(k)
+    if due:
+        if send(hook,message([(r,w) for _,r,w in due])):
+            for k,_,_ in due: posted[k]=now.isoformat(); rep['posted'].append(k)
+        else: rep['failed']=[k for k,_,_ in due]
     Path(state_path).parent.mkdir(parents=True,exist_ok=True); Path(state_path).write_text(json.dumps(posted,indent=1,sort_keys=True))
     return rep
 
@@ -284,5 +286,6 @@ def main():
     if not hook: sys.exit('DISCORD_WEBHOOK_URL is not set (Settings → Secrets and variables → Actions)')
     if mode=='sample': ok=deliver(hook,sample(dt.datetime.now(dt.timezone.utc))); print('sample delivered' if ok else 'sample failed'); sys.exit(0 if ok else 1)
     rep=run(hook); print(json.dumps(rep))
+    if rep.get('failed'): sys.exit('Run failed: %d drawing(s) due today could not be posted to Discord (webhook deleted or refused?); they will be tried again next run'%len(rep['failed']))
     if len(rep['errors'])==len(FETCHERS): sys.exit('No jackpot data could be read: '+'; '.join(rep['errors']))
 if __name__=='__main__': main()
