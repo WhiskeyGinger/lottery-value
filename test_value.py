@@ -34,6 +34,9 @@ class Run(unittest.TestCase):
     def test_posts_only_todays_drawing_once(self):
         r=V.run('H',NOW,self.f(),self.send,self.p,0); self.assertEqual(len(r['posted']),1); self.assertIn('Powerball — $850M',self.sent[0]['embeds'][0]['title'])
         V.run('H',NOW+dt.timedelta(hours=2),self.f(),self.send,self.p,0); self.assertEqual(len(self.sent),1)
+    def test_refused_post_is_reported_and_retried(self):
+        r=V.run('H',NOW,self.f(),lambda h,m:False,self.p,0); self.assertEqual(r['posted'],[]); self.assertEqual(r['failed'],['powerball|2026-11-29'])
+        r=V.run('H',NOW+dt.timedelta(hours=2),self.f(),self.send,self.p,0); self.assertEqual(len(r['posted']),1)
     def test_message_text(self):
         V.run('H',NOW,self.f(),self.send,self.p,0); e=self.sent[0]['embeds'][0]
         self.assertIn('Sat Nov 28, 9:59 PM CST',e['title']); self.assertIn('A $2 ticket is really worth **$',e['description']); self.assertIn('📉',e['description'])
